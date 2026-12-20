@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frota Controle - Viagens de Carreta</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-50">
+
+<!-- Navbar -->
+<nav class="bg-indigo-700 text-white p-4 shadow-sm">
+  <div class="max-w-7xl mx-auto flex justify-between items-center">
+    <div class="text-xl font-bold flex items-center gap-2">
+      <i class="fas fa-truck"></i> Frota Controle
+    </div>
+    <div id="nav-user" class="hidden flex items-center gap-4">
+      <span id="nav-user-name" class="text-sm"></span>
+      <button onclick="app.signOut()" class="text-indigo-200 hover:text-white text-sm"><i class="fas fa-sign-out-alt mr-1"></i> Sair</button>
+    </div>
+  </div>
+</nav>
+
+<div class="max-w-7xl mx-auto p-4">
+
+  <!-- LOGIN / CADASTRO -->
+  <div id="login-view" class="max-w-md mx-auto mt-16 bg-white p-8 rounded-lg shadow border border-gray-200">
+    <div class="text-center mb-6">
+      <h2 class="text-2xl font-bold text-gray-900">Entrar</h2>
+      <p class="text-sm text-gray-500">Sistema de controle de viagens de carreta</p>
+    </div>
+
+    <form id="login-form" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">E-mail</label>
+        <input type="email" id="login-email" required class="w-full p-2 border border-gray-300 rounded mt-1 focus:ring-2 focus:ring-indigo-500 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Senha</label>
+        <input type="password" id="login-senha" required class="w-full p-2 border border-gray-300 rounded mt-1 focus:ring-2 focus:ring-indigo-500 outline-none">
+      </div>
+      <button type="submit" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white py-2 rounded font-medium transition">Entrar</button>
+    </form>
+
+    <p class="mt-4 text-center text-sm text-gray-600">
+      Não tem conta? <a href="#" onclick="app.showCadastro()" class="text-indigo-700 font-medium">Criar conta</a>
+    </p>
+
+    <div id="cadastro-view" class="hidden mt-6 pt-6 border-t border-gray-200 space-y-4">
+      <h3 class="text-lg font-bold text-gray-900">Criar conta</h3>
+      <form id="cadastro-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Nome completo</label>
+          <input type="text" id="cad-nome" required class="w-full p-2 border border-gray-300 rounded mt-1 focus:ring-2 focus:ring-indigo-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">E-mail</label>
+          <input type="email" id="cad-email" required class="w-full p-2 border border-gray-300 rounded mt-1 focus:ring-2 focus:ring-indigo-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Senha</label>
+          <input type="password" id="cad-senha" required class="w-full p-2 border border-gray-300 rounded mt-1 focus:ring-2 focus:ring-indigo-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Função</label>
+          <select id="cad-role" class="w-full p-2 border border-gray-300 rounded mt-1 focus:ring-2 focus:ring-indigo-500 outline-none">
+            <option value="motorista">Motorista</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white py-2 rounded font-medium transition">Criar conta</button>
+        <button type="button" onclick="app.hideCadastro()" class="w-full text-gray-600 hover:text-gray-900 py-2 font-medium">Voltar ao login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DASHBOARD MOTORISTA -->
+  <div id="dashboard-motorista" class="hidden">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Minhas Viagens</h1>
+        <p class="text-gray-600 text-sm">Lance despesas e acompanhe suas viagens.</p>
+      </div>
+      <button onclick="app.abrirModalNovaViagem()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-6 py-2.5 rounded-lg font-medium flex items-center gap-2 transition">
+        <i class="fas fa-plus"></i> Nova Viagem
+      </button>
+    </div>
+
+    <!-- Cards resumo motorista -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total de Viagens</p>
+        <p id="m-card-total" class="text-2xl font-bold text-indigo-700 mt-1">0</p>
+      </div>
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Distância (km)</p>
+        <p id="m-card-dist" class="text-2xl font-bold text-indigo-700 mt-1">0</p>
+      </div>
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total Gasto (R$)</p>
+        <p id="m-card-gasto" class="text-2xl font-bold text-indigo-700 mt-1">0,00</p>
+      </div>
+    </div>
+
+    <!-- Tabela motorista -->
+    <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+      <div class="table-container">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="p-3 font-medium text-gray-600">Data</th>
+              <th class="p-3 font-medium text-gray-600">Veículo / Placa</th>
+              <th class="p-3 font-medium text-gray-600">Origem → Destino</th>
+              <th class="p-3 font-medium text-gray-600">Distância</th>
+              <th class="p-3 font-medium text-gray-600">Diesel (L)</th>
+              <th class="p-3 font-medium text-gray-600">Arla (R$)</th>
+              <th class="p-3 font-medium text-gray-600">Total (R$)</th>
+              <th class="p-3 font-medium text-gray-600">Status</th>
+            </tr>
+          </thead>
+          <tbody id="m-tabela-viagens" class="divide-y divide-gray-200">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD ADMIN -->
+  <div id="dashboard-admin" class="hidden">
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-gray-900">Controle de Frota</h1>
+      <p class="text-gray-600 text-sm mt-1">Acompanhe gastos de todas as viagens da frota.</p>
+    </div>
+
+    <!-- Cards resumo admin -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Viagens</p>
+        <p id="a-card-viagens" class="text-2xl font-bold text-indigo-700 mt-1">0</p>
+      </div>
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total Gasto (R$)</p>
+        <p id="a-card-gasto" class="text-2xl font-bold text-indigo-700 mt-1">0,00</p>
+      </div>
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Diesel (litros)</p>
+        <p id="a-card-diesel" class="text-2xl font-bold text-indigo-700 mt-1">0</p>
+      </div>
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Arla / Pedágio (R$)</p>
+        <p id="a-card-arla" class="text-2xl font-bold text-indigo-700 mt-1">0,00</p>
+      </div>
+    </div>
+
+    <!-- Filtros admin -->
+    <div class="bg-white p-5 rounded-lg shadow border border-gray-200 mb-6 flex flex-wrap gap-4 items-end">
+      <div>
+        <label class="block text-xs font-medium text-gray-500 mb-1">Motorista</label>
+        <select id="filtro-motorista" class="p-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none"><option value="">Todos</option></select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-500 mb-1">Status</label>
+        <select id="filtro-status" class="p-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+          <option value="">Todos</option>
+          <option value="pendente">Pendente</option>
+          <option value="aprovada">Aprovada</option>
+          <option value="rejeitada">Rejeitada</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Início</label>
+          <input type="date" id="filtro-inicio" class="p-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Fim</label>
+          <input type="date" id="filtro-fim" class="p-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none ml-2">
+        </div>
+      </div>
+      <button onclick="app.carregarAdmin()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded font-medium transition">Aplicar Filtro</button>
+      <button onclick="app.limparFiltros()" class="text-gray-600 hover:text-gray-900 py-2 px-3 border border-gray-300 rounded font-medium transition">Limpar</button>
+    </div>
+
+    <!-- Gráficos admin -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200 lg:col-span-2">
+        <h3 class="font-bold text-gray-900 mb-3">Gastos por Mês</h3>
+        <canvas id="graficoGastos" height="100"></canvas>
+      </div>
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+        <h3 class="font-bold text-gray-900 mb-3">Gasto por Motorista</h3>
+        <canvas id="graficoMotoristas" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- Cadastros rápidos admin -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+        <h3 class="font-bold text-gray-900 mb-3 flex items-center gap-2"><i class="fas fa-truck text-indigo-600"></i> Cadastrar Veículo</h3>
+        <form id="form-cad-veiculo" class="space-y-3" onsubmit="app.cadastrarVeiculo(event)">
+          <input type="text" id="cv-placa" placeholder="Placa (ex: ABC-1234)" required class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+          <input type="text" id="cv-modelo" placeholder="Modelo (ex: Volvo FH)" required class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+          <select id="cv-motorista" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            <option value="">Motorista responsável (opcional)</option>
+          </select>
+          <button type="submit" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white py-2 rounded font-medium transition">Salvar Veículo</button>
+        </form>
+      </div>
+      <div class="bg-white p-5 rounded-lg shadow border border-gray-200">
+        <h3 class="font-bold text-gray-900 mb-3 flex items-center gap-2"><i class="fas fa-user text-indigo-600"></i> Cadastrar Motorista</h3>
+        <form id="form-cad-motorista" class="space-y-3" onsubmit="app.cadastrarMotorista(event)">
+          <input type="text" id="cm-nome" placeholder="Nome completo" required class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+          <input type="email" id="cm-email" placeholder="E-mail" required class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+          <input type="text" id="cm-cnh" placeholder="CNH" required class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+          <button type="submit" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white py-2 rounded font-medium transition">Criar Usuário</button>
+        </form>
+        <p class="text-xs text-gray-500 mt-2">Senha inicial: Carreta@2024 (o motorista pode alterar).</p>
+      </div>
+    </div>
+
+    <!-- Tabela admin -->
+    <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+      <div class="table-container">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="p-3 font-medium text-gray-600">Motorista</th>
+              <th class="p-3 font-medium text-gray-600">Veículo / Placa</th>
+              <th class="p-3 font-medium text-gray-600">Origem → Destino</th>
+              <th class="p-3 font-medium text-gray-600">Distância</th>
+              <th class="p-3 font-medium text-gray-600">Diesel (L)</th>
+              <th class="p-3 font-medium text-gray-600">Arla (R$)</th>
+              <th class="p-3 font-medium text-gray-600">Total (R$)</th>
+              <th class="p-3 font-medium text-gray-600">Status</th>
+              <th class="p-3 font-medium text-gray-600">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="a-tabela-viagens" class="divide-y divide-gray-200">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NOVA VIAGEM -->
+  <div id="modal-nova-viagem" class="fixed inset-0 bg-black bg-opacity-60 hidden flex items-center justify-center z-50 backdrop-blur-sm">
+    <div class="bg-white rounded-xl p-6 max-w-md w-full shadow-2xl border border-gray-100">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-bold text-gray-900">Nova Viagem</h2>
+        <button onclick="app.fecharModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+      </div>
+      <form id="form-nova-viagem" class="space-y-4" onsubmit="app.salvarViagem(event)">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Veículo / Placa</label>
+            <select id="nv-veiculo" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Data Saída</label>
+            <input type="date" id="nv-data" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Origem</label>
+            <input type="text" id="nv-origem" placeholder="Ex: São Paulo" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Destino</label>
+            <input type="text" id="nv-destino" placeholder="Ex: Rio de Janeiro" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Distância (km)</label>
+            <input type="number" id="nv-distancia" placeholder="0" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Diesel (litros)</label>
+            <input type="number" id="nv-diesel-l" step="0.1" placeholder="0" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Valor Diesel (R$)</label>
+            <input type="number" id="nv-diesel-v" step="0.01" placeholder="0,00" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Arla / Pedágio (R$)</label>
+            <input type="number" id="nv-arla" step="0.01" value="0" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-500 mb-1">Outras Despesas (R$)</label>
+            <input type="number" id="nv-outras" step="0.01" value="0" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Observações</label>
+          <textarea id="nv-obs" rows="2" placeholder="Observações da viagem..." class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+        </div>
+        <div class="bg-gray-50 p-3 rounded border border-gray-200">
+          <p class="text-xs text-gray-500">Total estimado da viagem:</p>
+          <p id="nv-total" class="text-lg font-bold text-indigo-700">R$ 0,00</p>
+        </div>
+        <div class="flex justify-end gap-2 mt-4">
+          <button type="button" onclick="app.fecharModal()" class="px-4 py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-50 font-medium transition">Cancelar</button>
+          <button type="submit" class="bg-indigo-700 hover:bg-indigo-800 text-white px-6 py-2 rounded font-medium transition">Salvar Viagem</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
