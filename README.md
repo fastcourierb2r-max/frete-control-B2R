@@ -1,4 +1,4 @@
-# 🚛 B2R Frete Controle - Gestão de Viagens de Carreta/Caminhão
+# 🚛 B2R Frete Controle - Gestão Completa de Frota
 
 Sistema **100% online, gratuito e sem servidor próprio**, com visual moderno, tema escuro neon verde e identidade visual **B2R**.
 
@@ -9,21 +9,35 @@ Usa o **Firebase** (Google) como backend gratuito: autenticação e banco de dad
 ## 🎨 Visual & Identidade
 
 - Tema escuro (dark mode) com gradientes e efeitos de vidro (glassmorphism)
-- Acento **neon verde/ciano** (`#06b6d4`) e esmeralda
+- Acento **neon ciano/verde** (`#06b6d4` / `#10b981`)
 - Logo **B2R** com brilho animado
 - Cartões com efeito de brilho ao passar o mouse
 - Tabelas responsivas com cabeçalho fixo
 - Gráficos interativos (Chart.js)
 - Notificações toast modernas
+- Sistema de abas por módulo
 
 ---
 
 ## 👥 Perfis de Usuário
 
-| Perfil | O que faz |
-|--------|-----------|
-| **Motorista** | Lança viagens com origem, destino, distância, diesel, arla/pedágio, alimentação, outras despesas e observações. Acompanha suas próprias viagens e totais (gasto, distância, consumo médio km/L). |
-| **Administrador** | Vê todas as viagens da frota, aprova/rejeita/marca como paga, acompanha totais de diesel, arla, distância e gastos. Cadastra veículos e motoristas. Relatórios com gráficos por mês e por motorista. Exportação CSV. |
+### Motorista
+- Lança viagens com **valor do frete**, origem, destino, distância, diesel, arla/pedágio, alimentação, outras despesas e observações
+- Acompanha lucro por viagem (frete menos despesas)
+- Envia **Notas Fiscais (NF)** no financeiro
+- Lança **manutenções** do veículo (pneus: compra, troca, vulcanização, colagem, outro)
+- Visualiza resumo: viagens, receita, distância, lucro líquido
+
+### Administrador
+- Visão geral de toda a frota
+- **Dashboard de Lucro**: receita total, despesas operacionais, manutenções e lucro líquido da frota
+- Gráfico de lucro por mês e tabela detalhada
+- Aprova/rejeita/marca viagens como pagas
+- Cadastra veículos (placa, modelo, motorista responsável)
+- Cadastra motoristas
+- Lança manutenções da frota
+- **Financeiro/NF**: visualiza e aprova NFs enviadas pelos motoristas
+- Exporta CSV de todas as viagens
 
 ---
 
@@ -48,25 +62,29 @@ Ou abra o `index.html` diretamente no navegador para testar localmente.
 
 ---
 
-## 📋 Funcionalidades
+## 📋 Funcionalidades por Módulo
 
-### Motorista
-- [x] Login/Cadastro
-- [x] Lançar nova viagem (veículo, data, origem, destino, distância, diesel litros/valor, arla, alimentação, outras, observações)
-- [x] Cálculo automático do total e consumo médio (km/L)
-- [x] Minhas viagens em tabela
-- [x] Resumo: total de viagens, distância, gasto, consumo médio
+| Módulo | Motorista | Administrador |
+|--------|-----------|---------------|
+| Nova Viagem (com valor do frete) | ✅ | ✅ |
+| Minhas Viagens / Todas as Viagens | ✅ | ✅ |
+| Aprovar/Rejeitar/Pagar viagens | ❌ | ✅ |
+| Dashboard de Lucro (frota) | ❌ | ✅ |
+| Cadastro de Veículos (placa/modelo) | ❌ | ✅ |
+| Cadastro de Motoristas | ❌ | ✅ |
+| Manutenção de Veículos (pneus etc.) | ✅ (próprio) | ✅ (frota) |
+| Financeiro / Envio de NF | ✅ | ✅ (aprovar/rejeitar) |
+| Exportar CSV | ❌ | ✅ |
 
-### Administrador
-- [x] Visão geral de toda a frota
-- [x] Cards de resumo (viagens, gasto total, diesel litros, arla)
-- [x] Filtros: motorista, status, período
-- [x] Tabela com todas as viagens
-- [x] Ações: aprovar, rejeitar, marcar como paga, voltar a pendente
-- [x] Cadastro rápido de veículos (placa, modelo, motorista responsável)
-- [x] Cadastro rápido de motoristas (senha inicial: `Carreta@2024`)
-- [x] Gráficos: gastos por mês e gasto por motorista
-- [x] Exportar CSV de todas as viagens
+---
+
+## 💰 Tipos de Manutenção Suportados
+
+- Pneu - Compra
+- Pneu - Troca
+- Pneu - Vulcanização
+- Pneu - Colagem
+- Outro
 
 ---
 
@@ -84,6 +102,15 @@ Ou abra o `index.html` diretamente no navegador para testar localmente.
 ## 🔒 Segurança
 
 O Firestore está em **modo de teste** para facilitar o início. Para produção, configure as regras no console do Firebase para restringir acesso por usuário.
+
+---
+
+## 👥 Primeiros Usuários
+
+1. Abra o sistema e crie a primeira conta como **Administrador**
+2. Faça login como admin e cadastre os motoristas (senha inicial: `Carreta@2024`)
+3. O admin cadastra os veículos (placa, modelo)
+4. Os motoristas fazem login e lançam viagens, NFs e manutenções
 
 ---
 

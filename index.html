@@ -3,23 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>B2R Frete Controle - Gestão de Viagens</title>
+<title>B2R Frete Controle - Gestão Completa</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-<link rel="preload" as="image" href="assets/b2r-background.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-gray-900 text-gray-100 selection:bg-neon-500 selection:text-black font-sans antialiased">
+<body class="bg-[#020617] text-slate-100 selection:bg-cyan-500 selection:text-black font-sans antialiased">
+
+<!-- Toast container -->
+<div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
 <!-- Navbar -->
 <nav class="fixed top-0 left-0 right-0 z-50 bg-black/80 backdrop-blur-md border-b border-white/10">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
     <div class="flex items-center gap-3 cursor-pointer" onclick="app.goHome()">
-      <div class="w-9 h-9 bg-gradient-to-br from-neon-500 to-emerald-700 rounded-lg flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.4)]">
+      <div class="w-10 h-10 bg-gradient-to-br from-cyan-500 to-emerald-600 rounded-lg flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.5)] logo-b2r">
         <span class="text-white font-black text-xl tracking-tighter">B2R</span>
       </div>
       <span class="font-bold text-xl tracking-tight text-white">FRETE CONTROLE</span>
@@ -28,7 +30,7 @@
     <div id="nav-user" class="hidden flex items-center gap-4 text-sm">
       <div class="flex items-center gap-2 text-white/90">
         <span id="nav-user-name" class="font-medium"></span>
-        <span class="w-2 h-2 rounded-full bg-neon-500 animate-pulse"></span>
+        <span class="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></span>
       </div>
       <button onclick="app.signOut()" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/10 transition">
         <i class="fas fa-sign-out-alt mr-2"></i> Sair
@@ -37,377 +39,702 @@
   </div>
 </nav>
 
-<!-- Auth View -->
-<div id="auth-view" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-black to-gray-900 px-4 pt-20">
-  <div class="max-w-md w-full bg-gray-800/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8 relative overflow-hidden">
-    <!-- Decorative background circles -->
-    <div class="absolute top-[-50%] left-[-10%] w-72 h-72 bg-neon-500/10 rounded-full blur-[100px]"></div>
+<!-- ============ AUTH ============ -->
+<div id="auth-view" class="min-h-screen flex items-center justify-center px-4 pt-20">
+  <div class="max-w-md w-full bg-slate-800/60 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-8 relative overflow-hidden">
+    <div class="absolute top-[-50%] left-[-10%] w-72 h-72 bg-cyan-500/10 rounded-full blur-[100px]"></div>
     <div class="absolute bottom-[-20%] right-[-10%] w-64 h-64 bg-emerald-500/10 rounded-full blur-[100px]"></div>
 
     <div class="relative z-10 text-center mb-8">
-      <div class="w-16 h-16 bg-gradient-to-br from-neon-500 to-emerald-600 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-[0_0_20px_rgba(6,182,212,0.5)]">
+      <div class="w-16 h-16 bg-gradient-to-br from-cyan-500 to-emerald-600 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-[0_0_20px_rgba(6,182,212,0.5)] logo-b2r">
         <span class="text-white font-black text-2xl tracking-tighter">B2R</span>
       </div>
       <h2 class="text-2xl font-bold text-white mb-2">Entrar no B2R</h2>
-      <p class="text-gray-400 text-sm">Sistema de gestão de viagens de carreta e caminhão</p>
+      <p class="text-slate-400 text-sm">Gestão de viagens, fretes, manutenções e finanças</p>
     </div>
 
     <form id="login-form" class="space-y-4">
       <div>
-        <label class="block text-sm font-medium text-gray-300 mb-1">E-mail</label>
-        <input type="email" id="login-email" required class="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 focus:border-neon-500 outline-none transition">
+        <label class="block text-sm font-medium text-slate-300 mb-1">E-mail</label>
+        <input type="email" id="login-email" required class="w-full px-4 py-3 bg-slate-900/50 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 outline-none transition">
       </div>
       <div>
-        <label class="block text-sm font-medium text-gray-300 mb-1">Senha</label>
-        <input type="password" id="login-senha" required class="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 focus:border-neon-500 outline-none transition">
+        <label class="block text-sm font-medium text-slate-300 mb-1">Senha</label>
+        <input type="password" id="login-senha" required class="w-full px-4 py-3 bg-slate-900/50 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 outline-none transition">
       </div>
-      <button type="submit" class="w-full bg-gradient-to-r from-neon-500 to-emerald-600 hover:from-neon-400 hover:to-emerald-500 text-white font-bold py-3 rounded-xl shadow-[0_0_15px_rgba(6,182,212,0.3)] transition transform hover:scale-[1.02]">
+      <button type="submit" class="w-full bg-gradient-to-r from-cyan-500 to-emerald-600 hover:from-cyan-400 hover:to-emerald-500 text-white font-bold py-3 rounded-xl shadow-[0_0_15px_rgba(6,182,212,0.3)] transition transform hover:-translate-y-0.5">
         Entrar
       </button>
     </form>
 
-    <p class="mt-6 text-center text-sm text-gray-400">
+    <p class="mt-6 text-center text-sm text-slate-400">
       Não tem conta?
-      <button onclick="app.showCadastro()" class="text-neon-400 hover:text-neon-300 font-medium underline">Criar conta</button>
+      <button onclick="app.showCadastro()" class="text-cyan-400 hover:text-cyan-300 font-medium underline">Criar conta</button>
     </p>
 
-    <!-- Cadastro -->
     <div id="cadastro-view" class="hidden mt-8 pt-6 border-t border-white/10 space-y-4">
       <h3 class="text-lg font-bold text-white text-center mb-4">Criar conta</h3>
       <form id="cadastro-form" class="space-y-4">
         <div>
-          <label class="block text-sm font-medium text-gray-300 mb-1">Nome completo</label>
-          <input type="text" id="cad-nome" required class="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none transition">
+          <label class="block text-sm font-medium text-slate-300 mb-1">Nome completo</label>
+          <input type="text" id="cad-nome" required class="w-full px-4 py-3 bg-slate-900/50 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none transition">
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-300 mb-1">E-mail</label>
-          <input type="email" id="cad-email" required class="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none transition">
+          <label class="block text-sm font-medium text-slate-300 mb-1">E-mail</label>
+          <input type="email" id="cad-email" required class="w-full px-4 py-3 bg-slate-900/50 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none transition">
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-300 mb-1">Senha</label>
-          <input type="password" id="cad-senha" required class="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none transition">
+          <label class="block text-sm font-medium text-slate-300 mb-1">Senha</label>
+          <input type="password" id="cad-senha" required class="w-full px-4 py-3 bg-slate-900/50 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none transition">
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-300 mb-1">Função</label>
-          <select id="cad-role" class="w-full px-4 py-3 bg-gray-900/50 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none transition">
+          <label class="block text-sm font-medium text-slate-300 mb-1">Função</label>
+          <select id="cad-role" class="w-full px-4 py-3 bg-slate-900/50 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none transition">
             <option value="motorista">Motorista</option>
             <option value="admin">Administrador</option>
           </select>
         </div>
-        <button type="submit" class="w-full bg-gradient-to-r from-neon-500 to-emerald-600 text-white font-bold py-3 rounded-xl transition">
+        <button type="submit" class="w-full bg-gradient-to-r from-cyan-500 to-emerald-600 text-white font-bold py-3 rounded-xl transition">
           Criar conta
         </button>
-        <button type="button" onclick="app.hideCadastro()" class="w-full text-gray-400 hover:text-white py-2 font-medium border border-white/10 rounded-xl transition">Voltar ao login</button>
+        <button type="button" onclick="app.hideCadastro()" class="w-full text-slate-400 hover:text-white py-2 font-medium border border-white/10 rounded-xl transition">Voltar ao login</button>
       </form>
     </div>
   </div>
 </div>
 
-<!-- Dashboard Motorista -->
+<!-- ============ DASHBOARD MOTORISTA ============ -->
 <div id="dashboard-motorista" class="hidden pt-20 pb-12 px-4">
-  <!-- Header com gradiente -->
-  <div class="max-w-7xl mx-auto mb-8">
-    <div class="bg-gradient-to-r from-gray-800/80 to-gray-900/80 border border-white/10 rounded-2xl p-6 mb-6 backdrop-blur-sm shadow-xl relative overflow-hidden">
-      <div class="absolute top-0 right-0 w-32 h-32 bg-neon-500/10 rounded-full blur-[80px] -mt-12 mr-12"></div>
+  <div class="max-w-7xl mx-auto">
+
+    <!-- Header -->
+    <div class="bg-slate-800/60 border border-white/10 rounded-2xl p-6 mb-6 backdrop-blur-sm shadow-xl relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-[80px] -mt-12 mr-12"></div>
       <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-          <h1 class="text-3xl font-bold text-white mb-1">Minhas Viagens</h1>
-          <p class="text-neon-400 text-sm font-medium">Bem-vindo, <span id="motorista-nome"></span></p>
+          <h1 class="text-3xl font-bold text-white mb-1">Painel do Motorista</h1>
+          <p class="text-cyan-400 text-sm font-medium">Bem-vindo, <span id="motorista-nome"></span></p>
         </div>
-        <button onclick="app.abrirModalNovaViagem()" class="bg-gradient-to-r from-neon-500 to-emerald-600 hover:from-neon-400 hover:to-emerald-500 text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 shadow-[0_0_15px_rgba(6,182,212,0.4)] transition transform hover:-translate-y-1">
+        <button onclick="app.abrirModalNovaViagem()" class="bg-gradient-to-r from-cyan-500 to-emerald-600 hover:from-cyan-400 hover:to-emerald-500 text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 shadow-[0_0_15px_rgba(6,182,212,0.4)] transition transform hover:-translate-y-1">
           <i class="fas fa-plus"></i> Nova Viagem
         </button>
       </div>
     </div>
 
-    <!-- Cards resumo -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-5 hover:border-neon-500/50 transition group">
-        <div class="flex justify-between items-start mb-3">
-          <span class="text-gray-400 text-xs font-medium uppercase">Total Viagens</span>
-          <div class="w-8 h-8 bg-gray-700 rounded-lg flex items-center justify-center group-hover:bg-neon-500 group-hover:text-black transition">
-            <i class="fas fa-route text-xs"></i>
+    <!-- Abas Motorista -->
+    <div class="flex gap-2 mb-6 border-b border-slate-700 pb-2 overflow-x-auto">
+      <button onclick="app.motoristaTab('geral')" id="tab-m-geral" class="tab-btn active-tab px-4 py-2 text-sm font-medium text-cyan-400 border-b-2 border-cyan-500 bg-cyan-500/10">Visão Geral</button>
+      <button onclick="app.motoristaTab('viagens')" id="tab-m-viagens" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition">Minhas Viagens</button>
+      <button onclick="app.motoristaTab('financeiro')" id="tab-m-financeiro" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition">Financeiro / NF</button>
+      <button onclick="app.motoristaTab('manutencao')" id="tab-m-manutencao" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition">Manutenção Veículo</button>
+    </div>
+
+    <!-- Conteúdo das abas -->
+    <div id="tab-m-geral-content" class="tab-content">
+      <!-- Cards resumo -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div class="stat-card">
+          <div class="flex justify-between items-start mb-3">
+            <span class="text-slate-400 text-xs font-medium uppercase">Viagens</span>
+            <div class="w-8 h-8 bg-slate-700 rounded-lg flex items-center justify-center">
+              <i class="fas fa-route text-xs text-cyan-400"></i>
+            </div>
           </div>
+          <p id="m-card-total" class="text-2xl font-bold text-white">0</p>
         </div>
-        <p id="m-card-total" class="text-2xl font-bold text-white">0</p>
+        <div class="stat-card">
+          <div class="flex justify-between items-start mb-3">
+            <span class="text-slate-400 text-xs font-medium uppercase">Receita (Frete)</span>
+            <div class="w-8 h-8 bg-slate-700 rounded-lg flex items-center justify-center">
+              <i class="fas fa-money-bill-wave text-xs text-emerald-400"></i>
+            </div>
+          </div>
+          <p id="m-card-receita" class="text-2xl font-bold text-white">R$ 0,00</p>
+        </div>
+        <div class="stat-card">
+          <div class="flex justify-between items-start mb-3">
+            <span class="text-slate-400 text-xs font-medium uppercase">Distância</span>
+            <div class="w-8 h-8 bg-slate-700 rounded-lg flex items-center justify-center">
+              <i class="fas fa-road text-xs text-cyan-400"></i>
+            </div>
+          </div>
+          <p id="m-card-dist" class="text-2xl font-bold text-white">0 km</p>
+        </div>
+        <div class="stat-card">
+          <div class="flex justify-between items-start mb-3">
+            <span class="text-slate-400 text-xs font-medium uppercase">Lucro Líquido</span>
+            <div class="w-8 h-8 bg-slate-700 rounded-lg flex items-center justify-center">
+              <i class="fas fa-percentage text-xs text-emerald-400"></i>
+            </div>
+          </div>
+          <p id="m-card-lucro" class="text-2xl font-bold text-white">R$ 0,00</p>
+        </div>
       </div>
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-5 hover:border-neon-500/50 transition group">
-        <div class="flex justify-between items-start mb-3">
-          <span class="text-gray-400 text-xs font-medium uppercase">Distância Total</span>
-          <div class="w-8 h-8 bg-gray-700 rounded-lg flex items-center justify-center group-hover:bg-neon-500 group-hover:text-black transition">
-            <i class="fas fa-road text-xs"></i>
-          </div>
+
+      <!-- Tabela viagens resumo -->
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/50 border-b border-white/10">
+              <tr>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Data</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Veículo</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Rota</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Frete</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Gasto</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Lucro</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Status</th>
+              </tr>
+            </thead>
+            <tbody id="m-tabela-viagens" class="divide-y divide-white/5">
+            </tbody>
+          </table>
         </div>
-        <p id="m-card-dist" class="text-2xl font-bold text-white">0 km</p>
-      </div>
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-5 hover:border-neon-500/50 transition group">
-        <div class="flex justify-between items-start mb-3">
-          <span class="text-gray-400 text-xs font-medium uppercase">Total Gasto</span>
-          <div class="w-8 h-8 bg-gray-700 rounded-lg flex items-center justify-center group-hover:bg-neon-500 group-hover:text-black transition">
-            <i class="fas fa-money-bill-wave text-xs"></i>
-          </div>
-        </div>
-        <p id="m-card-gasto" class="text-2xl font-bold text-white">R$ 0,00</p>
-      </div>
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-5 hover:border-neon-500/50 transition group">
-        <div class="flex justify-between items-start mb-3">
-          <span class="text-gray-400 text-xs font-medium uppercase">Consumo Médio</span>
-          <div class="w-8 h-8 bg-gray-700 rounded-lg flex items-center justify-center group-hover:bg-neon-500 group-hover:text-black transition">
-            <i class="fas fa-gas-pump text-xs"></i>
-          </div>
-        </div>
-        <p id="m-card-consumo" class="text-2xl font-bold text-white">0 km/L</p>
       </div>
     </div>
 
-    <!-- Tabela -->
-    <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-1 overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-gray-900/50 border-b border-white/10">
-            <tr>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider">Data</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider">Veículo</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider">Rota</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider text-right">Distância</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider text-right">Diesel</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider text-right">Gasto</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider">Status</th>
-            </tr>
-          </thead>
-          <tbody id="m-tabela-viagens" class="divide-y divide-white/5">
-          </tbody>
-        </table>
-      </div>
-      <div id="m-empty" class="hidden text-center py-12">
-        <div class="w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-500">
-          <i class="fas fa-truck text-2xl"></i>
+    <div id="tab-m-viagens-content" class="tab-content hidden">
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/50 border-b border-white/10 sticky top-0 z-10">
+              <tr>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Data</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Veículo / Placa</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Origem → Destino</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Distância</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Diesel (L)</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Valor Frete</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Despesas</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Lucro Viagem</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Status</th>
+              </tr>
+            </thead>
+            <tbody id="m-tabela-viagens-detalhada" class="divide-y divide-white/5">
+            </tbody>
+          </table>
         </div>
-        <h3 class="text-lg font-bold text-white mb-2">Nenhuma viagem cadastrada</h3>
-        <p class="text-gray-400 text-sm">Comece lançando sua primeira viagem de carreta.</p>
-        <button onclick="app.abrirModalNovaViagem()" class="mt-4 text-neon-400 hover:text-neon-300 font-medium flex items-center gap-1">
-          <i class="fas fa-plus"></i> Lançar viagem
-        </button>
       </div>
     </div>
+
+    <div id="tab-m-financeiro-content" class="tab-content hidden">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">NFs Enviadas</p>
+          <p id="m-nf-count" class="text-2xl font-bold text-white">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Valor em NF</p>
+          <p id="m-nf-valor" class="text-2xl font-bold text-white">R$ 0,00</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Pendentes</p>
+          <p id="m-nf-pendentes" class="text-2xl font-bold text-white">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Aprovadas</p>
+          <p id="m-nf-aprovadas" class="text-2xl font-bold text-white">0</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl p-6 mb-6">
+        <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-file-invoice text-cyan-400"></i> Enviar Nota Fiscal</h3>
+        <form id="form-nf-motorista" class="grid grid-cols-1 md:grid-cols-3 gap-4" onsubmit="app.enviarNFMotorista(event)">
+          <input type="text" id="nf-numero" placeholder="Número da NF" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <input type="number" id="nf-valor" step="0.01" placeholder="Valor (R$)" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <input type="date" id="nf-data" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <select id="nf-tipo" class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+            <option value="frete">Frete / Receita</option>
+            <option value="despesa">Despesa / Comprovante</option>
+          </select>
+          <button type="submit" class="col-span-1 md:col-span-3 bg-gradient-to-r from-cyan-500 to-emerald-600 text-white py-3 rounded-xl font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition">Anexar NF</button>
+        </form>
+      </div>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/50 border-b border-white/10">
+              <tr>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Número</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Valor</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Tipo</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Data</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Status</th>
+              </tr>
+            </thead>
+            <tbody id="m-tabela-nfs" class="divide-y divide-white/5">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-m-manutencao-content" class="tab-content hidden">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Manutenções</p>
+          <p id="m-man-count" class="text-2xl font-bold text-white">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Gasto Manutenção</p>
+          <p id="m-man-valor" class="text-2xl font-bold text-white">R$ 0,00</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Pneus - Compra</p>
+          <p id="m-man-pneu-compra" class="text-2xl font-bold text-white">R$ 0,00</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Pneus - Serviços</p>
+          <p id="m-man-pneu-servico" class="text-2xl font-bold text-white">R$ 0,00</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl p-6 mb-6">
+        <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-tools text-cyan-400"></i> Lançar Manutenção</h3>
+        <form id="form-manutencao-motorista" class="grid grid-cols-1 md:grid-cols-4 gap-4" onsubmit="app.lancarManutencaoMotorista(event)">
+          <select id="man-tipo" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+            <option value="pneu_compra">Pneu - Compra</option>
+            <option value="pneu_troca">Pneu - Troca</option>
+            <option value="pneu_vulcanizacao">Pneu - Vulcanização</option>
+            <option value="pneu_colagem">Pneu - Colagem</option>
+            <option value="outro">Outro</option>
+          </select>
+          <input type="text" id="man-descricao" placeholder="Descrição" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <input type="number" id="man-valor" step="0.01" placeholder="Valor (R$)" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <input type="date" id="man-data" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <button type="submit" class="col-span-1 md:col-span-4 bg-gradient-to-r from-cyan-500 to-emerald-600 text-white py-3 rounded-xl font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition">Lançar</button>
+        </form>
+      </div>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/50 border-b border-white/10">
+              <tr>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Data</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Tipo</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Descrição</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Valor</th>
+              </tr>
+            </thead>
+            <tbody id="m-tabela-manutencao" class="divide-y divide-white/5">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
-<!-- Dashboard Admin -->
+<!-- ============ DASHBOARD ADMIN ============ -->
 <div id="dashboard-admin" class="hidden pt-20 pb-12 px-4">
   <div class="max-w-7xl mx-auto">
     <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-white mb-1">Controle de Frota</h1>
-        <p class="text-gray-400 text-sm">Acompanhe todos os gastos da frota em tempo real.</p>
+        <h1 class="text-3xl font-bold text-white mb-1">Controle de Frota - Admin</h1>
+        <p class="text-slate-400 text-sm">Gestão completa de fretes, lucro, manutenções e finanças.</p>
       </div>
       <div class="flex gap-3">
-        <button onclick="app.exportarCSV()" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2.5 rounded-xl font-medium text-sm transition flex items-center gap-2">
+        <button onclick="app.exportarCSV()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl font-medium text-sm transition flex items-center gap-2">
           <i class="fas fa-download"></i> Exportar CSV
         </button>
-        <button onclick="app.carregarAdmin()" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2.5 rounded-xl font-medium text-sm transition">
+        <button onclick="app.carregarAdmin()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl font-medium text-sm transition">
           <i class="fas fa-sync-alt"></i> Atualizar
         </button>
       </div>
     </div>
 
-    <!-- Cards resumo admin -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-5">
-        <p class="text-gray-400 text-xs font-medium uppercase">Viagens</p>
-        <p id="a-card-viagens" class="text-2xl font-bold text-white mt-1">0</p>
+    <!-- Abas Admin -->
+    <div class="flex gap-2 mb-6 border-b border-slate-700 pb-2 overflow-x-auto">
+      <button onclick="app.adminTab('geral')" id="tab-a-geral" class="tab-btn active-tab px-4 py-2 text-sm font-medium text-cyan-400 border-b-2 border-cyan-500 bg-cyan-500/10">Visão Geral</button>
+      <button onclick="app.adminTab('lucro')" id="tab-a-lucro" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition">Dashboard Lucro</button>
+      <button onclick="app.adminTab('viagens')" id="tab-a-viagens" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition">Viagens</button>
+      <button onclick="app.adminTab('veiculos')" id="tab-a-veiculos" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition">Veículos</button>
+      <button onclick="app.adminTab('motoristas')" id="tab-a-motoristas" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition">Motoristas</button>
+      <button onclick="app.adminTab('manutencoes')" id="tab-a-manutencoes" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition">Manutenções</button>
+      <button onclick="app.adminTab('financeiro')" id="tab-a-financeiro" class="tab-btn px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition">Financeiro / NF</button>
+    </div>
+
+    <!-- Conteúdo das abas admin -->
+
+    <!-- GERAL -->
+    <div id="tab-a-geral-content" class="tab-content">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Viagens</p>
+          <p id="a-card-viagens" class="text-2xl font-bold text-white">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Receita Frete</p>
+          <p id="a-card-receita" class="text-2xl font-bold text-white">R$ 0,00</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Desp. Operacionais</p>
+          <p id="a-card-despesa" class="text-2xl font-bold text-white">R$ 0,00</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Lucro Líquido</p>
+          <p id="a-card-lucro" class="text-2xl font-bold text-white text-emerald-400">R$ 0,00</p>
+        </div>
       </div>
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-5">
-        <p class="text-gray-400 text-xs font-medium uppercase">Total Gasto</p>
-        <p id="a-card-gasto" class="text-2xl font-bold text-white mt-1">R$ 0,00</p>
-      </div>
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-5">
-        <p class="text-gray-400 text-xs font-medium uppercase">Diesel (L)</p>
-        <p id="a-card-diesel" class="text-2xl font-bold text-white mt-1">0</p>
-      </div>
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-5">
-        <p class="text-gray-400 text-xs font-medium uppercase">Arla / Pedágio</p>
-        <p id="a-card-arla" class="text-2xl font-bold text-white mt-1">R$ 0,00</p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div class="bg-slate-800/50 border border-white/10 rounded-2xl p-5 lg:col-span-2">
+          <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-chart-line text-cyan-400"></i> Lucro por Mês</h3>
+          <div class="h-64"><canvas id="graficoLucro"></canvas></div>
+        </div>
+        <div class="bg-slate-800/50 border border-white/10 rounded-2xl p-5">
+          <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-users text-cyan-400"></i> Gasto por Motorista</h3>
+          <div class="h-64"><canvas id="graficoMotoristas"></canvas></div>
+        </div>
       </div>
     </div>
 
-    <!-- Filtros -->
-    <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-5 mb-8">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div>
-          <label class="block text-xs font-medium text-gray-400 mb-2 uppercase">Motorista</label>
-          <select id="filtro-motorista" class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-            <option value="">Todos</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-400 mb-2 uppercase">Status</label>
-          <select id="filtro-status" class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-            <option value="">Todos</option>
-            <option value="pendente">Pendente</option>
-            <option value="aprovada">Aprovada</option>
-            <option value="rejeitada">Rejeitada</option>
-            <option value="paga">Paga</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-400 mb-2 uppercase">Período</label>
-          <div class="flex gap-2">
-            <input type="date" id="filtro-inicio" class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-            <input type="date" id="filtro-fim" class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
+    <!-- LUCRO -->
+    <div id="tab-a-lucro-content" class="tab-content hidden">
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl p-8 mb-8 text-center">
+        <h2 class="text-2xl font-bold text-white mb-2">Resumo Financeiro da Frota</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+          <div>
+            <p class="text-slate-400 text-sm">Receita Total (Frete)</p>
+            <p id="lucro-receita" class="text-3xl font-bold text-emerald-400">R$ 0,00</p>
+          </div>
+          <div>
+            <p class="text-slate-400 text-sm">Despesas Operacionais</p>
+            <p id="lucro-despesas" class="text-3xl font-bold text-rose-400">R$ 0,00</p>
+          </div>
+          <div>
+            <p class="text-slate-400 text-sm">Manutenções (Pneus etc.)</p>
+            <p id="lucro-manutencoes" class="text-3xl font-bold text-rose-400">R$ 0,00</p>
           </div>
         </div>
-        <div class="flex items-end">
-          <button onclick="app.carregarAdmin()" class="w-full bg-gradient-to-r from-neon-500 to-emerald-600 text-white py-3 rounded-xl font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition">Aplicar</button>
+        <div class="mt-8 p-6 bg-slate-900/50 rounded-xl border border-slate-700">
+          <p class="text-slate-400 text-sm mb-2">Lucro Líquido</p>
+          <p id="lucro-liquido" class="text-4xl font-bold text-white">R$ 0,00</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/50 border-b border-white/10 sticky top-0 z-10">
+              <tr>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Mês</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Receita</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Desp. Oper.</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Manutenção</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Lucro</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-lucro-mes" class="divide-y divide-white/5">
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
 
-    <!-- Gráficos -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-      <div class="lg:col-span-2 bg-gray-800/50 border border-white/10 rounded-2xl p-5">
-        <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-chart-line text-neon-400"></i> Gastos por Mês</h3>
-        <div class="h-64">
-          <canvas id="graficoGastos"></canvas>
+    <!-- VIAGENS -->
+    <div id="tab-a-viagens-content" class="tab-content hidden">
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl p-5 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-2 uppercase">Motorista</label>
+            <select id="filtro-motorista" class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none"><option value="">Todos</option></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-2 uppercase">Status</label>
+            <select id="filtro-status" class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+              <option value="">Todos</option>
+              <option value="pendente">Pendente</option>
+              <option value="aprovada">Aprovada</option>
+              <option value="rejeitada">Rejeitada</option>
+              <option value="paga">Paga</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button onclick="app.carregarAdmin()" class="w-full bg-gradient-to-r from-cyan-500 to-emerald-600 text-white py-3 rounded-xl font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition">Aplicar</button>
+          </div>
         </div>
       </div>
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-5">
-        <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-users text-neon-400"></i> Por Motorista</h3>
-        <div class="h-64">
-          <canvas id="graficoMotoristas"></canvas>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/50 border-b border-white/10 sticky top-0 z-10">
+              <tr>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Motorista</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Veículo / Placa</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Origem → Destino</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Distância</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Valor Frete</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Gasto Viagem</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Lucro</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Status</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="a-tabela-viagens" class="divide-y divide-white/5">
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
 
-    <!-- Cadastros rápidos admin -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-6">
-        <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-truck text-neon-400"></i> Cadastrar Veículo</h3>
-        <form id="form-cad-veiculo" class="space-y-3" onsubmit="app.cadastrarVeiculo(event)">
-          <input type="text" id="cv-placa" placeholder="Placa (ex: ABC-1234)" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-          <input type="text" id="cv-modelo" placeholder="Modelo (ex: MB Actros)" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-          <select id="cv-motorista" class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
+    <!-- VEÍCULOS -->
+    <div id="tab-a-veiculos-content" class="tab-content hidden">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Frota Total</p>
+          <p id="a-card-frota" class="text-2xl font-bold text-white">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Ativos</p>
+          <p id="a-card-ativos" class="text-2xl font-bold text-white">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Manutenções Pendentes</p>
+          <p id="a-card-man-pendente" class="text-2xl font-bold text-white">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Gasto Manutenção Frota</p>
+          <p id="a-card-gasto-man" class="text-2xl font-bold text-white">R$ 0,00</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl p-6 mb-6">
+        <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-truck text-cyan-400"></i> Cadastrar Veículo</h3>
+        <form id="form-cad-veiculo" class="grid grid-cols-1 md:grid-cols-4 gap-4" onsubmit="app.cadastrarVeiculo(event)">
+          <input type="text" id="cv-placa" placeholder="Placa (ex: ABC-1234)" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <input type="text" id="cv-modelo" placeholder="Modelo (ex: MB Actros)" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <select id="cv-motorista" class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
             <option value="">Motorista responsável (opcional)</option>
           </select>
-          <button type="submit" class="w-full bg-gradient-to-r from-neon-500 to-emerald-600 text-white py-3 rounded-xl font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition">Salvar Veículo</button>
+          <button type="submit" class="col-span-1 md:col-span-4 bg-gradient-to-r from-cyan-500 to-emerald-600 text-white py-3 rounded-xl font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition">Salvar Veículo</button>
         </form>
       </div>
-      <div class="bg-gray-800/50 border border-white/10 rounded-2xl p-6">
-        <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-user text-neon-400"></i> Cadastrar Motorista</h3>
-        <form id="form-cad-motorista" class="space-y-3" onsubmit="app.cadastrarMotorista(event)">
-          <input type="text" id="cm-nome" placeholder="Nome completo" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-          <input type="email" id="cm-email" placeholder="E-mail" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-          <input type="text" id="cm-cnh" placeholder="CNH" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-          <button type="submit" class="w-full bg-gradient-to-r from-neon-500 to-emerald-600 text-white py-3 rounded-xl font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition">Criar Usuário</button>
-        </form>
-        <p class="text-xs text-gray-500 mt-3">Senha inicial: Carreta@2024</p>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/50 border-b border-white/10">
+              <tr>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Placa</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Modelo</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Motorista</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Status</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-veiculos" class="divide-y divide-white/5">
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
-    <!-- Tabela Admin -->
-    <div class="bg-gray-800/50 border border-white/10 rounded-2xl overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-gray-900/50 border-b border-white/10 sticky top-0 z-10">
-            <tr>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider">Motorista</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider">Veículo / Placa</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider">Origem → Destino</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider text-right">Distância</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider text-right">Diesel (L)</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider text-right">Arla (R$)</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider text-right">Total (R$)</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider">Status</th>
-              <th class="p-4 font-medium text-gray-400 uppercase tracking-wider">Ações</th>
-            </tr>
-          </thead>
-          <tbody id="a-tabela-viagens" class="divide-y divide-white/5">
-          </tbody>
-        </table>
+    <!-- MOTORISTAS -->
+    <div id="tab-a-motoristas-content" class="tab-content hidden">
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl p-6 mb-6">
+        <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-user text-cyan-400"></i> Cadastrar Motorista</h3>
+        <form id="form-cad-motorista" class="grid grid-cols-1 md:grid-cols-4 gap-4" onsubmit="app.cadastrarMotorista(event)">
+          <input type="text" id="cm-nome" placeholder="Nome completo" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <input type="email" id="cm-email" placeholder="E-mail" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <input type="text" id="cm-cnh" placeholder="CNH" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <button type="submit" class="col-span-1 md:col-span-4 bg-gradient-to-r from-cyan-500 to-emerald-600 text-white py-3 rounded-xl font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition">Criar Usuário</button>
+        </form>
+        <p class="text-xs text-slate-500 mt-3">Senha inicial: Carreta@2024</p>
+      </div>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/50 border-b border-white/10">
+              <tr>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Nome</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">E-mail</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">CNH</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Veículo</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-motoristas" class="divide-y divide-white/5">
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
+
+    <!-- MANUTENÇÕES -->
+    <div id="tab-a-manutencoes-content" class="tab-content hidden">
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl p-6 mb-6">
+        <h3 class="font-bold text-white mb-4 flex items-center gap-2"><i class="fas fa-tools text-cyan-400"></i> Lançar Manutenção (Frota)</h3>
+        <form id="form-manutencao-admin" class="grid grid-cols-1 md:grid-cols-5 gap-4" onsubmit="app.lancarManutencaoAdmin(event)">
+          <select id="man-veiculo" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+            <option value="">Selecione o veículo</option>
+          </select>
+          <select id="man-tipo-admin" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+            <option value="pneu_compra">Pneu - Compra</option>
+            <option value="pneu_troca">Pneu - Troca</option>
+            <option value="pneu_vulcanizacao">Pneu - Vulcanização</option>
+            <option value="pneu_colagem">Pneu - Colagem</option>
+            <option value="outro">Outro</option>
+          </select>
+          <input type="text" id="man-descricao-admin" placeholder="Descrição" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <input type="number" id="man-valor-admin" step="0.01" placeholder="Valor (R$)" required class="px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+          <button type="submit" class="col-span-1 md:col-span-5 bg-gradient-to-r from-cyan-500 to-emerald-600 text-white py-3 rounded-xl font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition">Lançar</button>
+        </form>
+      </div>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/50 border-b border-white/10 sticky top-0 z-10">
+              <tr>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Data</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Veículo / Placa</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Tipo</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Descrição</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider text-right">Valor</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Lançado por</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-manutencoes" class="divide-y divide-white/5">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINANCEIRO / NF -->
+    <div id="tab-a-financeiro-content" class="tab-content hidden">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">NFs Recebidas</p>
+          <p id="a-nf-count" class="text-2xl font-bold text-white">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Valor Total NF</p>
+          <p id="a-nf-valor" class="text-2xl font-bold text-white">R$ 0,00</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Pendentes</p>
+          <p id="a-nf-pendentes" class="text-2xl font-bold text-white">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-slate-400 text-xs font-medium uppercase">Aprovadas</p>
+          <p id="a-nf-aprovadas" class="text-2xl font-bold text-white">0</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/50 border border-white/10 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900/50 border-b border-white/10 sticky top-0 z-10">
+              <tr>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Motorista</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Número NF</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Valor</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Tipo</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Data</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Status</th>
+                <th class="p-4 font-medium text-slate-400 uppercase tracking-wider">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-nfs" class="divide-y divide-white/5">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
-<!-- Modal Nova Viagem -->
+<!-- ============ MODAL NOVA VIAGEM ============ -->
 <div id="modal-nova-viagem" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-  <div class="bg-gray-800 border border-white/10 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 relative">
-    <button onclick="app.fecharModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition">
+  <div class="bg-slate-800 border border-white/10 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 relative">
+    <button onclick="app.fecharModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition">
       <i class="fas fa-times text-xl"></i>
     </button>
     <div class="flex justify-between items-center mb-6">
-      <h2 class="text-xl font-bold text-white flex items-center gap-2"><i class="fas fa-truck text-neon-400"></i> Nova Viagem</h2>
-      <span class="text-xs bg-neon-500/10 text-neon-400 px-2 py-1 rounded border border-neon-500/20">B2R Fretes</span>
+      <h2 class="text-xl font-bold text-white flex items-center gap-2"><i class="fas fa-truck text-cyan-400"></i> Nova Viagem</h2>
+      <span class="text-xs bg-cyan-500/10 text-cyan-400 px-2 py-1 rounded border border-cyan-500/20">B2R Fretes</span>
     </div>
     <form id="form-nova-viagem" class="space-y-5" onsubmit="app.salvarViagem(event)">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Veículo / Placa</label>
-          <select id="nv-veiculo" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none"></select>
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Veículo / Placa</label>
+          <select id="nv-veiculo" required class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none"></select>
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Data Saída</label>
-          <input type="date" id="nv-data" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Data Saída</label>
+          <input type="date" id="nv-data" required class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
         </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Origem</label>
-          <input type="text" id="nv-origem" placeholder="Ex: São Paulo - SP" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Origem</label>
+          <input type="text" id="nv-origem" placeholder="Ex: São Paulo - SP" required class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Destino</label>
-          <input type="text" id="nv-destino" placeholder="Ex: Rio de Janeiro - RJ" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-        </div>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Distância (km)</label>
-          <input type="number" id="nv-distancia" placeholder="0" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Diesel (litros)</label>
-          <input type="number" id="nv-diesel-l" step="0.1" placeholder="0" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Valor Diesel (R$)</label>
-          <input type="number" id="nv-diesel-v" step="0.01" placeholder="0,00" required class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Destino</label>
+          <input type="text" id="nv-destino" placeholder="Ex: Rio de Janeiro - RJ" required class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
         </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Arla / Pedágio (R$)</label>
-          <input type="number" id="nv-arla" step="0.01" value="0" class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Distância (km)</label>
+          <input type="number" id="nv-distancia" placeholder="0" required class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Alimentação (R$)</label>
-          <input type="number" id="nv-alimentacao" step="0.01" value="0" class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Diesel (litros)</label>
+          <input type="number" id="nv-diesel-l" step="0.1" placeholder="0" required class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Outras Despesas (R$)</label>
-          <input type="number" id="nv-outras" step="0.01" value="0" class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none">
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Valor Frete (R$)</label>
+          <input type="number" id="nv-frete" step="0.01" placeholder="0,00" required class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Valor Diesel (R$)</label>
+          <input type="number" id="nv-diesel-v" step="0.01" placeholder="0,00" required class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Arla / Pedágio (R$)</label>
+          <input type="number" id="nv-arla" step="0.01" value="0" class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Alimentação (R$)</label>
+          <input type="number" id="nv-alimentacao" step="0.01" value="0" class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Outras Despesas (R$)</label>
+          <input type="number" id="nv-outras" step="0.01" value="0" class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none">
         </div>
       </div>
       <div>
-        <label class="block text-xs font-medium text-gray-400 mb-1 uppercase">Observações</label>
-        <textarea id="nv-obs" rows="2" placeholder="Observações da viagem..." class="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-xl text-white focus:ring-2 focus:ring-neon-500 outline-none"></textarea>
+        <label class="block text-xs font-medium text-slate-400 mb-1 uppercase">Observações</label>
+        <textarea id="nv-obs" rows="2" placeholder="Observações da viagem..." class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white focus:ring-2 focus:ring-cyan-500 outline-none"></textarea>
       </div>
 
-      <!-- Resumo -->
-      <div class="bg-gray-900/50 border border-neon-500/20 rounded-xl p-4">
-        <div class="flex justify-between mb-2">
-          <span class="text-gray-400 text-sm">Total estimado da viagem:</span>
-          <span id="nv-total" class="text-neon-400 font-bold text-lg">R$ 0,00</span>
-        </div>
-        <div class="flex justify-between text-xs text-gray-500">
-          <span>Consumo estimado:</span>
-          <span id="nv-consumo" class="text-gray-300">0 km/L</span>
+      <div class="bg-slate-900/50 border border-cyan-500/20 rounded-xl p-4">
+        <div class="grid grid-cols-2 gap-4 mb-2">
+          <div>
+            <span class="text-slate-400 text-xs">Total Despesas:</span>
+            <p id="nv-total-despesas" class="text-sm font-bold text-rose-400">R$ 0,00</p>
+          </div>
+          <div>
+            <span class="text-slate-400 text-xs">Lucro da Viagem:</span>
+            <p id="nv-lucro-viagem" class="text-sm font-bold text-emerald-400">R$ 0,00</p>
+          </div>
         </div>
       </div>
 
       <div class="flex justify-end gap-3 mt-6">
-        <button type="button" onclick="app.fecharModal()" class="px-6 py-3 rounded-xl bg-gray-700 hover:bg-gray-600 text-white font-medium transition">Cancelar</button>
-        <button type="submit" class="px-8 py-3 rounded-xl bg-gradient-to-r from-neon-500 to-emerald-600 text-white font-bold shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:shadow-[0_0_30px_rgba(6,182,212,0.6)] transition transform hover:scale-[1.02]">Salvar Viagem</button>
+        <button type="button" onclick="app.fecharModal()" class="px-6 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-medium transition">Cancelar</button>
+        <button type="submit" class="px-8 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-600 text-white font-bold shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:shadow-[0_0_30px_rgba(6,182,212,0.6)] transition transform hover:scale-[1.02]">Salvar Viagem</button>
       </div>
     </form>
   </div>
